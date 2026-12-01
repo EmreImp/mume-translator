@@ -1,0 +1,116 @@
+# MUME Translator for Mudlet
+
+A small [Mudlet](https://www.mudlet.org/) package for [MUME](https://mume.org/). When someone talks to you in another language, a clickable **`[translate]`** link appears at the end of the line. Clicking it sends only that message to [DeepL](https://www.deepl.com/) and puts the English translation on the line right below the message, even if you click a message further up:
+
+```
+Gorbag tells you 'Wo treffen wir uns heute Abend?' [translate]
+[Translation] Where are we meeting tonight?
+A troll arrives from the south.
+```
+
+Nothing is translated automatically and nothing is sent to the game: text goes to DeepL only when you click a link.
+
+## What is supported
+
+The package watches incoming lines of these three forms. The message must start with a quote (`'` or `"`). The comma before it is optional, so `says 'text'`, `says, 'text'` and `says "text"` all match. The quotes themselves are not sent to DeepL.
+
+| Channel | Line it matches | Example |
+|---|---|---|
+| **say** | `<someone> says '<text>'` | `An orc says 'Burzum-ishi krimpatul.'` |
+| **tell** (to you) | `<someone> tells you '<text>'` | `Gorbag tells you 'Wo treffen wir uns?'` |
+| **narrate** | `<someone> narrates '<text>'` | `Gorbag narrates 'Quelqu'un à Bree ?'` |
+
+**Not supported** (no `[translate]` link appears):
+
+- Your own messages: `You say ...`, `You tell ...`, `You narrate ...`.
+- Other channels and verbs: yell, shout, whisper, ask, sing, pray, emotes, and group/clan/guild channels.
+- Tells to someone other than you: only `tells you` matches.
+- Messages that wrap onto a second line: only the first line is translated.
+
+**Things to know about the matching:**
+
+- **Mobs talk the same way players do,** so `The guard says 'Halt!'` also gets a link. Ignore links you don't need; nothing happens unless you click. Prose without a quote, such as `A sign says the following: ...`, gets no link.
+- **The target language is English** by default. The source language is detected by DeepL.
+
+## Requirements
+
+- **Mudlet 5.1 or newer.** `echoLink`, `postHTTP` and the HTTP events are used.
+- **A DeepL API key** (see below). The free plan is enough for chat.
+
+## Getting a DeepL API key
+
+1. Go to <https://www.deepl.com/pro-api> and choose **DeepL API Free**. Don't choose the "DeepL Pro" translator subscription; that's a different product.
+2. Create an account and complete the sign-up. DeepL asks for a credit card to verify the account, even on the free plan. The free plan is not charged.
+3. After signing in, open your account page and go to the **API Keys** tab. Copy the key.
+   - A **free** key ends in `:fx`, for example `1a2b3c4d-....-....:fx`.
+4. The free plan allows 500,000 characters per month. That's far more than chat needs. Your usage is shown on the same account page.
+
+**Keep the key private.** Anyone with it can use your quota. Don't post it, and don't share a Mudlet profile or package export after you've pasted the key in.
+
+**Pro key instead of a free key:** a Pro key doesn't end in `:fx`, and it needs the Pro endpoint. Change `apiUrl` to `https://api.deepl.com/v2/translate` (see [Configuration](#configuration)).
+
+## Installing
+
+1. In Mudlet, open **Package Manager** and choose **Install new package**.
+2. Select `Translator.mpackage` from this folder.
+3. Open the **Script Editor** (**Scripts** button) and select the script **MUME Translator**.
+4. Near the top, paste your key between the quotes:
+   ```lua
+   apiKey = "your-key-here:fx",
+   ```
+5. Click **Save Item**. The main window should show `[Translator] Loaded.`
+6. If no links appear on the next tell, reconnect or reload the profile.
+
+To check that it works, ask someone to `tell` you something, or say something in another language. A `[translate]` link should appear at the end of the line.
+
+## Configuration
+
+Settings are at the top of the **MUME Translator** script (`Translator.lua` in this folder):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `apiKey` | `""` | Your DeepL key. |
+| `targetLanguage` | `"EN"` | Language to translate into, as a DeepL code: `EN`, `DE`, `FR`, `ES` and so on. See DeepL's [list of languages](https://developers.deepl.com/docs/resources/supported-languages). |
+| `apiUrl` | `https://api-free.deepl.com/v2/translate` | DeepL endpoint. Use `https://api.deepl.com/v2/translate` for a Pro key. |
+
+**To support another channel,** copy one of the `tempRegexTrigger(...)` blocks near the bottom of the script and change the verb, for example `tells the group`. Keep the rest of the pattern: the message is the 3rd capture group (`matches[4]`), after the speaker and the quote character.
+
+## Using it
+
+- **Click `[translate]`** behind a line, old or new. The translation appears as `[Translation] ...` in sky blue **on the line right below that message**. Everything after it moves down one line.
+- **Each message is translated once.** If the line below already holds its translation, clicking again only shows `Already translated` and doesn't ask DeepL again, so no quota is used.
+- **One translation at a time.** While a request is running, further clicks show `A translation is already in progress`. Wait a second and click again.
+- **When the translation goes at the end instead:**
+  - The message is still the last line of the output, so there's no line below it yet. The translation is appended, which puts it right below anyway.
+  - The message can't be found any more. Mudlet removes the oldest lines once its buffer is full, and the script only looks 500 lines around where the message was. The translation is then appended at the end.
+
+## Troubleshooting
+
+| Message | Cause |
+|---|---|
+| `Set MumeTranslator.config.apiKey ...` | No key pasted, or the script wasn't saved after pasting. |
+| `Request failed: ... 403` | The key is wrong, or a free key is used with the Pro URL (or the other way round). |
+| `Request failed: ... 456` | The monthly character quota is used up. |
+| `Could not read the API response` | DeepL answered with something unexpected. Check the key and the account page. |
+| `Already translated: see the line below that message.` | That message was translated before; its translation is the line below it. |
+| No `[translate]` links at all | The script isn't active or the profile wasn't reloaded. In the Script Editor, check that **MUME Translator** is ticked. |
+
+## Privacy
+
+Clicking `[translate]` sends that message, which was written by another player, to DeepL's servers. Nothing is sent without a click, and nothing else is sent: no character names, no other lines. On the free plan DeepL may keep submitted text to improve its service; see DeepL's terms before translating anything private.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Translator.lua` | The script. Edit this one. |
+| `build_package.py` | Builds `Translator.mpackage` from `Translator.lua`. Also holds the package details Mudlet's Package Manager shows (title, author, version, description). |
+| `Translator.mpackage` | The package to install in Mudlet. |
+
+**After editing `Translator.lua`, raise `VERSION` at the top of `build_package.py` and rebuild the package** from this folder:
+
+```
+python build_package.py
+```
+
+Then remove the old package in Mudlet's Package Manager and install the new one. Your API key lives in your Mudlet profile, so after reinstalling you need to paste it again.
