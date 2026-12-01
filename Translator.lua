@@ -41,7 +41,7 @@ local function trim(value)
   return (value:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- { apiKey = ..., targetLanguage = ... }; either may be missing.
+-- { apiKey = ..., targetLanguage = ..., off = true }; any may be missing (no `off` = on).
 local function loadSettings()
   local saved = {}
   if io.exists(SETTINGS_FILE) and not pcall(table.load, SETTINGS_FILE, saved) then saved = {} end
@@ -107,9 +107,22 @@ function MumeTranslator.helpCommand()
   echo("  translator key clear          remove the key\n")
   echo("  translator language <name>    translate into that language (german, indonesian, DE, ...)\n")
   echo("  translator language           show the current language\n")
-  echo("  translator                    this help\n")
+  echo("  translator on / off           show or hide the [translate] links\n")
+  echo("  translator                    this help and the status\n")
+  local state = settings.off and "off" or "on"
   local key = settings.apiKey and ("key set (" .. keyHint(settings.apiKey) .. ")") or "no key set"
-  echo("  Now: " .. key .. ", translating into " .. languageLabel(targetLanguage()) .. ".\n")
+  echo("  Now: " .. state .. ", " .. key .. ", translating into " .. languageLabel(targetLanguage()) .. ".\n")
+end
+
+-- `translator on` / `translator off`: show or stop adding [translate] links to new messages.
+function MumeTranslator.switchCommand(state)
+  MumeTranslator.settings.off = (state == "off") or nil
+  saveSettings()
+  if state == "off" then
+    cecho("\n<green>[Translator] Off: new messages get no [translate] link. Type 'translator on' to turn it back on.\n")
+  else
+    cecho("\n<green>[Translator] On: says, tells and narrates get a [translate] link.\n")
+  end
 end
 
 function MumeTranslator.languageCommand(argument)
@@ -298,6 +311,7 @@ MumeTranslator.narrateTrigger = tempRegexTrigger(
 )
 
 function MumeTranslator.capture(text)
+  if MumeTranslator.settings.off then return end
   text = trim(text or "")
   if text == "" then return end
   -- Remember the line as received (before the link is added) and where it is, to put the
@@ -314,6 +328,8 @@ MumeTranslator.languageAlias = tempAlias([[^translator language(?:\s+(.*))?$]],
   [[MumeTranslator.languageCommand(matches[2])]])
 if MumeTranslator.helpAlias then killAlias(MumeTranslator.helpAlias) end
 MumeTranslator.helpAlias = tempAlias([[^translator(?:\s+help)?$]], [[MumeTranslator.helpCommand()]])
+if MumeTranslator.switchAlias then killAlias(MumeTranslator.switchAlias) end
+MumeTranslator.switchAlias = tempAlias([[^translator\s+(on|off)$]], [[MumeTranslator.switchCommand(matches[2])]])
 
 if MumeTranslator.successHandler then killAnonymousEventHandler(MumeTranslator.successHandler) end
 if MumeTranslator.errorHandler then killAnonymousEventHandler(MumeTranslator.errorHandler) end
@@ -323,6 +339,8 @@ MumeTranslator.errorHandler = registerAnonymousEventHandler("sysPostHttpError", 
 if not MumeTranslator.settings.apiKey then
   cecho("<green>[Translator] Loaded. <tomato>No DeepL key set yet. Type: ")
   echo("translator key <your key>\n")
+elseif MumeTranslator.settings.off then
+  cecho("<green>[Translator] Loaded, but off. Type 'translator on' to show [translate] links.\n")
 else
   cecho("<green>[Translator] Loaded. Type 'translator' for help.\n")
 end

@@ -47,7 +47,9 @@ Type in Mudlet (these commands are never sent to MUME):
 
 | Command | Does |
 |---|---|
-| `translator` | Shows these commands, whether a key is set, and the current language. |
+| `translator` | Shows these commands and the status: on or off, whether a key is set, and the language. |
+| `translator off` | Stops adding `[translate]` links to new messages. |
+| `translator on` | Adds them again (the default). |
 | `translator key <your key>` | Saves your DeepL key. |
 | `translator key` | Shows whether a key is set. |
 | `translator key clear` | Removes the key. |
@@ -56,7 +58,7 @@ Type in Mudlet (these commands are never sent to MUME):
 
 Languages: arabic, brazilian, bulgarian, chinese, czech, danish, dutch, english, estonian, finnish, french, german, greek, hungarian, indonesian, italian, japanese, korean, latvian, lithuanian, norwegian, polish, portuguese, romanian, russian, slovak, slovenian, spanish, swedish, turkish, ukrainian. DeepL codes such as `DE`, `EN-GB` or `PT-BR` work too; DeepL lists all its languages and codes on its [supported languages page](https://developers.deepl.com/docs/getting-started/supported-languages) (use the "target" codes).
 
-Key and language are saved in your Mudlet profile folder (`mume-translator.lua`), not in the package, so they stay set when you update.
+Key, language and on/off are saved in your Mudlet profile folder (`mume-translator.lua`), not in the package, so they stay set when you update.
 
 ## Update
 
@@ -64,7 +66,7 @@ Key and language are saved in your Mudlet profile folder (`mume-translator.lua`)
 lua uninstallPackage("Translator"); installPackage("https://github.com/EmreImp/mume-translator/releases/latest/download/Translator.mpackage")
 ```
 
-Mudlet won't install over an existing package, so this removes the old one first. Your key and language stay set.
+Mudlet won't install over an existing package, so this removes the old one first. Your settings stay as they are.
 
 ## What gets a link
 
