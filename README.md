@@ -1,6 +1,6 @@
 # MUME Translator for Mudlet
 
-Adds a **`[translate]`** link to what other players say, tell you and narrate in [MUME](https://mume.org/). Click it, and the message is translated to English with [DeepL](https://www.deepl.com/) and shown on the line below:
+Adds a **`[translate]`** link to what other players say, tell you and narrate in [MUME](https://mume.org/). Click it, and the message is translated with [DeepL](https://www.deepl.com/) (into English, or [a language you choose](#commands)) and shown on the line below:
 
 ```
 Gorbag tells you 'Wo treffen wir uns heute Abend?'
@@ -13,7 +13,7 @@ Nothing is translated or sent anywhere until you click.
 
 - [Install](#install)
 - [Get a DeepL key](#get-a-deepl-key)
-- [Set your key](#set-your-key)
+- [Commands](#commands)
 - [Update](#update)
 - [What gets a link](#what-gets-a-link)
 - [Settings](#settings)
@@ -32,7 +32,7 @@ lua installPackage("https://github.com/EmreImp/mume-translator/releases/latest/d
 
 Or download `Translator.mpackage` from the [latest release](https://github.com/EmreImp/mume-translator/releases/latest) and install it in Mudlet's **Package Manager**.
 
-Then [get a DeepL key](#get-a-deepl-key) and [set it](#set-your-key).
+Then [get a DeepL key](#get-a-deepl-key) and [set it](#commands).
 
 ## Get a DeepL key
 
@@ -41,17 +41,21 @@ Then [get a DeepL key](#get-a-deepl-key) and [set it](#set-your-key).
 
 The free plan allows 500,000 characters a month, far more than chat needs. Keep the key private: anyone who has it can use your quota.
 
-## Set your key
+## Commands
 
 Type in Mudlet (these commands are never sent to MUME):
 
 | Command | Does |
 |---|---|
-| `translator key <your key>` | Saves your key. |
+| `translator key <your key>` | Saves your DeepL key. |
 | `translator key` | Shows whether a key is set. |
 | `translator key clear` | Removes the key. |
+| `translator language <language>` | Translates into that language from now on, e.g. `translator language german`, `translator language indonesian`. |
+| `translator language` | Shows the current language (English by default). |
 
-The key is saved in your Mudlet profile folder (`mume-translator.lua`), not in the package, so it stays set when you update.
+Languages: arabic, brazilian, bulgarian, chinese, czech, danish, dutch, english, estonian, finnish, french, german, greek, hungarian, indonesian, italian, japanese, korean, latvian, lithuanian, norwegian, polish, portuguese, romanian, russian, slovak, slovenian, spanish, swedish, turkish, ukrainian. DeepL codes such as `DE`, `EN-GB` or `PT-BR` work too.
+
+Key and language are saved in your Mudlet profile folder (`mume-translator.lua`), not in the package, so they stay set when you update.
 
 ## Update
 
@@ -59,7 +63,7 @@ The key is saved in your Mudlet profile folder (`mume-translator.lua`), not in t
 lua uninstallPackage("Translator"); installPackage("https://github.com/EmreImp/mume-translator/releases/latest/download/Translator.mpackage")
 ```
 
-Mudlet won't install over an existing package, so this removes the old one first. Your key stays set.
+Mudlet won't install over an existing package, so this removes the old one first. Your key and language stay set.
 
 ## What gets a link
 
@@ -76,12 +80,7 @@ Mudlet won't install over an existing package, so this removes the old one first
 
 ## Settings
 
-At the top of the **MUME Translator** script in Mudlet's Script Editor. Click **Save Item** after a change. Updating the package resets them.
-
-| Setting | Default | Meaning |
-|---|---|---|
-| `targetLanguage` | `"EN"` | Language to translate into ([DeepL codes](https://developers.deepl.com/docs/resources/supported-languages)). |
-| `apiUrl` | `https://api-free.deepl.com/v2/translate` | Use `https://api.deepl.com/v2/translate` for a paid DeepL Pro key. |
+Only one, for a paid DeepL Pro key: at the top of the **MUME Translator** script in Mudlet's Script Editor, change `apiUrl` to `https://api.deepl.com/v2/translate` and click **Save Item**. Updating the package resets it.
 
 ## Troubleshooting
 

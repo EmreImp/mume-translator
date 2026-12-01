@@ -1,17 +1,32 @@
 -- MUME Translator for Mudlet
--- Click [translate] after a received say/tell/narrate line to translate it to English.
+-- Click [translate] after a received say/tell/narrate line to translate it (English by default).
 -- The translation is inserted on the line below the original message.
 -- Requires Mudlet 5.1+ and a DeepL API Free key, set with: translator key <your key>
 
 MumeTranslator = MumeTranslator or {}
 MumeTranslator.config = {
-  targetLanguage = "EN",
   apiUrl = "https://api-free.deepl.com/v2/translate",
 }
 
--- The DeepL key is not part of this script: `translator key <key>` saves it in a file in the
--- Mudlet profile, so updating, removing or sharing the package never touches it.
-local KEY_FILE = getMudletHomeDir() .. "/mume-translator.lua"
+-- The DeepL key and the target language are not part of this script: the `translator key` and
+-- `translator language` commands save them in a file in the Mudlet profile, so updating, removing
+-- or sharing the package never touches them.
+local SETTINGS_FILE = getMudletHomeDir() .. "/mume-translator.lua"
+local DEFAULT_LANGUAGE = "EN"
+
+-- Language names accepted by `translator language`, mapped to DeepL target codes.
+-- A DeepL code itself (e.g. `de`, `pt-br`) is accepted too.
+local LANGUAGES = {
+  arabic = "AR", bulgarian = "BG", chinese = "ZH", czech = "CS", danish = "DA", dutch = "NL",
+  english = "EN", estonian = "ET", finnish = "FI", french = "FR", german = "DE", deutsch = "DE",
+  greek = "EL", hungarian = "HU", indonesian = "ID", italian = "IT", japanese = "JA",
+  korean = "KO", latvian = "LV", lithuanian = "LT", norwegian = "NB", polish = "PL",
+  portuguese = "PT-PT", brazilian = "PT-BR", romanian = "RO", russian = "RU", slovak = "SK",
+  slovenian = "SL", spanish = "ES", swedish = "SV", turkish = "TR", ukrainian = "UK",
+}
+-- DeepL target codes accepted as typed: the ones above plus regional variants.
+local CODES = { ["EN-GB"] = true, ["EN-US"] = true, ["ZH-HANS"] = true, ["ZH-HANT"] = true }
+for _, code in pairs(LANGUAGES) do CODES[code] = true end
 
 local PREFIX = "[Translation] "
 local LINK = "[translate]"
@@ -26,11 +41,30 @@ local function trim(value)
   return (value:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
-local function loadKey()
-  if not io.exists(KEY_FILE) then return nil end
+-- { apiKey = ..., targetLanguage = ... }; either may be missing.
+local function loadSettings()
   local saved = {}
-  local ok = pcall(table.load, KEY_FILE, saved)
-  return ok and saved.apiKey or nil
+  if io.exists(SETTINGS_FILE) and not pcall(table.load, SETTINGS_FILE, saved) then saved = {} end
+  return saved
+end
+
+local function saveSettings()
+  table.save(SETTINGS_FILE, MumeTranslator.settings)
+end
+
+MumeTranslator.settings = loadSettings()
+
+local function targetLanguage()
+  return MumeTranslator.settings.targetLanguage or DEFAULT_LANGUAGE
+end
+
+-- "German (DE)" for a known code, else just the code.
+local function languageLabel(code)
+  local name = nil
+  for candidate, candidateCode in pairs(LANGUAGES) do
+    if candidateCode == code and candidate ~= "deutsch" then name = candidate end
+  end
+  return name and (name:sub(1, 1):upper() .. name:sub(2) .. " (" .. code .. ")") or code
 end
 
 -- Last characters of the key, enough to recognise it without showing it.
@@ -38,27 +72,44 @@ local function keyHint(key)
   return "…" .. key:sub(-6)
 end
 
-MumeTranslator.apiKey = loadKey()
-
 -- `translator key` shows whether a key is set, `translator key <key>` saves one,
 -- `translator key clear` removes it.
 function MumeTranslator.keyCommand(argument)
   argument = trim(argument or "")
+  local settings = MumeTranslator.settings
   if argument == "" then
-    if MumeTranslator.apiKey then
-      cecho("\n<green>[Translator] DeepL key is set (" .. keyHint(MumeTranslator.apiKey) .. ").\n")
+    if settings.apiKey then
+      cecho("\n<green>[Translator] DeepL key is set (" .. keyHint(settings.apiKey) .. ").\n")
     else
       cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
     end
   elseif argument == "clear" then
-    MumeTranslator.apiKey = nil
-    os.remove(KEY_FILE)
+    settings.apiKey = nil
+    saveSettings()
     cecho("\n<green>[Translator] DeepL key removed.\n")
   else
-    MumeTranslator.apiKey = argument
-    table.save(KEY_FILE, { apiKey = argument })
+    settings.apiKey = argument
+    saveSettings()
     cecho("\n<green>[Translator] DeepL key saved (" .. keyHint(argument) .. ").\n")
   end
+end
+
+-- `translator language` shows the target language, `translator language <name or DeepL code>`
+-- sets it (e.g. german, indonesian, DE, PT-BR).
+function MumeTranslator.languageCommand(argument)
+  argument = trim(argument or ""):lower()
+  if argument == "" then
+    cecho("\n<green>[Translator] Translating into " .. languageLabel(targetLanguage()) .. ".\n")
+    return
+  end
+  local code = LANGUAGES[argument] or (CODES[argument:upper()] and argument:upper())
+  if not code then
+    cecho("\n<tomato>[Translator] Unknown language '" .. argument .. "'. Use a name such as german or indonesian, or a DeepL code such as DE.\n")
+    return
+  end
+  MumeTranslator.settings.targetLanguage = code
+  saveSettings()
+  cecho("\n<green>[Translator] Translating into " .. languageLabel(code) .. " from now on.\n")
 end
 
 local function lineAt(number)
@@ -157,7 +208,7 @@ end
 
 function MumeTranslator.translate(text, source)
   local config = MumeTranslator.config
-  if not MumeTranslator.apiKey then
+  if not MumeTranslator.settings.apiKey then
     cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
     return
   end
@@ -175,9 +226,9 @@ function MumeTranslator.translate(text, source)
 
   MumeTranslator.pending = { source = source }
   -- DeepL's v2 endpoint requires `text` to be an array, even for one string.
-  local payload = yajl.to_string({ text = { text }, target_lang = config.targetLanguage })
+  local payload = yajl.to_string({ text = { text }, target_lang = targetLanguage() })
   local headers = {
-    ["Authorization"] = "DeepL-Auth-Key " .. MumeTranslator.apiKey,
+    ["Authorization"] = "DeepL-Auth-Key " .. MumeTranslator.settings.apiKey,
     ["Content-Type"] = "application/json",
   }
   local ok, err = pcall(postHTTP, payload, config.apiUrl, headers)
@@ -236,18 +287,21 @@ function MumeTranslator.capture(text)
   -- translation right below it later.
   local source = { line = line, hint = getLineNumber("main") }
   echoLink(" " .. LINK, function() MumeTranslator.translate(text, source) end,
-    "Translate this message to English", false)
+    "Translate this message", false)
 end
 
 if MumeTranslator.keyAlias then killAlias(MumeTranslator.keyAlias) end
 MumeTranslator.keyAlias = tempAlias([[^translator key(?:\s+(.*))?$]], [[MumeTranslator.keyCommand(matches[2])]])
+if MumeTranslator.languageAlias then killAlias(MumeTranslator.languageAlias) end
+MumeTranslator.languageAlias = tempAlias([[^translator language(?:\s+(.*))?$]],
+  [[MumeTranslator.languageCommand(matches[2])]])
 
 if MumeTranslator.successHandler then killAnonymousEventHandler(MumeTranslator.successHandler) end
 if MumeTranslator.errorHandler then killAnonymousEventHandler(MumeTranslator.errorHandler) end
 MumeTranslator.successHandler = registerAnonymousEventHandler("sysPostHttpDone", MumeTranslator.onSuccess)
 MumeTranslator.errorHandler = registerAnonymousEventHandler("sysPostHttpError", MumeTranslator.onError)
 
-if not MumeTranslator.apiKey then
+if not MumeTranslator.settings.apiKey then
   cecho("<green>[Translator] Loaded. <tomato>No DeepL key set yet. Type: translator key <your key>\n")
 else
   cecho("<green>[Translator] Loaded.\n")
