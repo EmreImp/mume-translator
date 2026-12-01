@@ -64,7 +64,13 @@ The package watches incoming lines of these three forms. The message must start 
 
 To check that it works, ask someone to `tell` you something, or say something in another language. A `[translate]` link should appear at the end of the line.
 
-**Updating:** remove the old package in the Package Manager, then install again from the link. Your key stays set.
+**Updating:** `installPackage` refuses a package that is already installed, so remove the old one first. In one line:
+
+```
+lua uninstallPackage("Translator"); installPackage("https://github.com/EmreImp/mume-translator/releases/latest/download/Translator.mpackage")
+```
+
+Or remove **Translator** in the Package Manager and install again from the link. Your key stays set either way.
 
 ## Setting your key
 
