@@ -12,7 +12,7 @@ OUTPUT = ROOT / "Translator.mpackage"
 # Package details shown in Mudlet's Package Manager. Raise VERSION for every release.
 NAME = "Translator"
 TITLE = "MUME Translator"
-AUTHOR = "EmreImp"
+AUTHOR = "Emre Impraimoglu"
 VERSION = "1.1.0"
 DESCRIPTION = (
     "Adds a [translate] link to says, tells and narrates in MUME. "
