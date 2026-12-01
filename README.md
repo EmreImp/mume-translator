@@ -53,7 +53,7 @@ Type in Mudlet (these commands are never sent to MUME):
 | `translator language <language>` | Translates into that language from now on, e.g. `translator language german`, `translator language indonesian`. |
 | `translator language` | Shows the current language (English by default). |
 
-Languages: arabic, brazilian, bulgarian, chinese, czech, danish, dutch, english, estonian, finnish, french, german, greek, hungarian, indonesian, italian, japanese, korean, latvian, lithuanian, norwegian, polish, portuguese, romanian, russian, slovak, slovenian, spanish, swedish, turkish, ukrainian. DeepL codes such as `DE`, `EN-GB` or `PT-BR` work too.
+Languages: arabic, brazilian, bulgarian, chinese, czech, danish, dutch, english, estonian, finnish, french, german, greek, hungarian, indonesian, italian, japanese, korean, latvian, lithuanian, norwegian, polish, portuguese, romanian, russian, slovak, slovenian, spanish, swedish, turkish, ukrainian. DeepL codes such as `DE`, `EN-GB` or `PT-BR` work too; DeepL lists all its languages and codes on its [supported languages page](https://developers.deepl.com/docs/getting-started/supported-languages) (use the "target" codes).
 
 Key and language are saved in your Mudlet profile folder (`mume-translator.lua`), not in the package, so they stay set when you update.
 
