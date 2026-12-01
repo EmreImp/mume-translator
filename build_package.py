@@ -13,7 +13,7 @@ OUTPUT = ROOT / "Translator.mpackage"
 NAME = "Translator"
 TITLE = "MUME Translator"
 AUTHOR = "Emre Impraimoglu"
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 DESCRIPTION = (
     "Adds a [translate] link to says, tells and narrates in MUME. "
     "Clicking it translates the message with DeepL and shows the translation on the line below. "

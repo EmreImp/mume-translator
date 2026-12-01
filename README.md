@@ -47,6 +47,7 @@ Type in Mudlet (these commands are never sent to MUME):
 
 | Command | Does |
 |---|---|
+| `translator` | Shows these commands, whether a key is set, and the current language. |
 | `translator key <your key>` | Saves your DeepL key. |
 | `translator key` | Shows whether a key is set. |
 | `translator key clear` | Removes the key. |

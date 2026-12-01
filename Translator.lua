@@ -81,7 +81,8 @@ function MumeTranslator.keyCommand(argument)
     if settings.apiKey then
       cecho("\n<green>[Translator] DeepL key is set (" .. keyHint(settings.apiKey) .. ").\n")
     else
-      cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
+      cecho("\n<tomato>[Translator] No DeepL key set. Type: ")
+      echo("translator key <your key>\n")
     end
   elseif argument == "clear" then
     settings.apiKey = nil
@@ -96,6 +97,21 @@ end
 
 -- `translator language` shows the target language, `translator language <name or DeepL code>`
 -- sets it (e.g. german, indonesian, DE, PT-BR).
+-- `translator` (or `translator help`): the commands and the current state. Command lines use echo,
+-- not cecho, because cecho would read "<key>" as a colour tag.
+function MumeTranslator.helpCommand()
+  local settings = MumeTranslator.settings
+  cecho("\n<green>[Translator]<reset> Click <sky_blue>[translate]<reset> behind a say, tell or narrate to translate it.\n")
+  echo("  translator key <key>          save your DeepL key\n")
+  echo("  translator key                show whether a key is set\n")
+  echo("  translator key clear          remove the key\n")
+  echo("  translator language <name>    translate into that language (german, indonesian, DE, ...)\n")
+  echo("  translator language           show the current language\n")
+  echo("  translator                    this help\n")
+  local key = settings.apiKey and ("key set (" .. keyHint(settings.apiKey) .. ")") or "no key set"
+  echo("  Now: " .. key .. ", translating into " .. languageLabel(targetLanguage()) .. ".\n")
+end
+
 function MumeTranslator.languageCommand(argument)
   argument = trim(argument or ""):lower()
   if argument == "" then
@@ -209,7 +225,8 @@ end
 function MumeTranslator.translate(text, source)
   local config = MumeTranslator.config
   if not MumeTranslator.settings.apiKey then
-    cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
+    cecho("\n<tomato>[Translator] No DeepL key set. Type: ")
+    echo("translator key <your key>\n")
     return
   end
   if source and alreadyTranslated(source) then
@@ -295,6 +312,8 @@ MumeTranslator.keyAlias = tempAlias([[^translator key(?:\s+(.*))?$]], [[MumeTran
 if MumeTranslator.languageAlias then killAlias(MumeTranslator.languageAlias) end
 MumeTranslator.languageAlias = tempAlias([[^translator language(?:\s+(.*))?$]],
   [[MumeTranslator.languageCommand(matches[2])]])
+if MumeTranslator.helpAlias then killAlias(MumeTranslator.helpAlias) end
+MumeTranslator.helpAlias = tempAlias([[^translator(?:\s+help)?$]], [[MumeTranslator.helpCommand()]])
 
 if MumeTranslator.successHandler then killAnonymousEventHandler(MumeTranslator.successHandler) end
 if MumeTranslator.errorHandler then killAnonymousEventHandler(MumeTranslator.errorHandler) end
@@ -302,7 +321,8 @@ MumeTranslator.successHandler = registerAnonymousEventHandler("sysPostHttpDone",
 MumeTranslator.errorHandler = registerAnonymousEventHandler("sysPostHttpError", MumeTranslator.onError)
 
 if not MumeTranslator.settings.apiKey then
-  cecho("<green>[Translator] Loaded. <tomato>No DeepL key set yet. Type: translator key <your key>\n")
+  cecho("<green>[Translator] Loaded. <tomato>No DeepL key set yet. Type: ")
+  echo("translator key <your key>\n")
 else
-  cecho("<green>[Translator] Loaded.\n")
+  cecho("<green>[Translator] Loaded. Type 'translator' for help.\n")
 end
