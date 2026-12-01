@@ -94,7 +94,8 @@ Settings are at the top of the **MUME Translator** script (`Translator.lua` in t
 ## Using it
 
 - **Click `[translate]`** behind a line, old or new. The translation appears as `[Translation] ...` in sky blue **on the line right below that message**. Everything after it moves down one line.
-- **Each message is translated once.** If the line below already holds its translation, clicking again only shows `Already translated` and doesn't ask DeepL again, so no quota is used.
+- **The `[translate]` link disappears** once the translation is in, so each message is translated only once.
+- **Long messages work too.** Mudlet wraps lines longer than its wrap width (100 characters by default) onto several lines; the translation goes below the last of them.
 - **One translation at a time.** While a request is running, further clicks show `A translation is already in progress`. Wait a second and click again.
 - **When the translation goes at the end instead:**
   - The message is still the last line of the output, so there's no line below it yet. The translation is appended, which puts it right below anyway.

@@ -14,9 +14,13 @@ MumeTranslator.config = {
 local KEY_FILE = getMudletHomeDir() .. "/mume-translator.lua"
 
 local PREFIX = "[Translation] "
+local LINK = "[translate]"
 -- How far (in lines) to look for the original message when it has moved: lines shift when
 -- translations are inserted above it or when Mudlet trims the oldest lines of the buffer.
 local SEARCH_RADIUS = 500
+-- Mudlet wraps long lines into several buffer lines (at 100 characters by default), so a message
+-- and its link can span a few lines.
+local MAX_MESSAGE_LINES = 10
 
 local function trim(value)
   return (value:gsub("^%s+", ""):gsub("%s+$", ""))
@@ -65,40 +69,90 @@ local function startsWith(value, start)
   return value ~= nil and value:sub(1, #start) == start
 end
 
--- The current number of the line that starts with `original`, nearest to where it was (`hint`).
-local function findLine(original, hint)
-  local last = getLineCount("main")
-  for offset = 0, SEARCH_RADIUS do
-    for _, number in ipairs({ hint + offset, hint - offset }) do
-      if number >= 0 and number <= last and startsWith(lineAt(number), original) then return number end
+-- Messages are compared without whitespace: wrapping can drop the space at a line break.
+local function squash(value)
+  return (value:gsub("%s+", ""))
+end
+
+local function consistent(joined, target)
+  local length = math.min(#joined, #target)
+  return joined:sub(1, length) == target:sub(1, length)
+end
+
+-- If the message `target` (squashed) starts on line `first`, returns its last line: the line with
+-- the link, or the line the message ends on when the link is already gone. Otherwise nil.
+local function messageEnd(first, target)
+  local joined = ""
+  for number = first, first + MAX_MESSAGE_LINES - 1 do
+    local text = lineAt(number)
+    if text == nil then return nil end
+    joined = joined .. squash(text)
+    if joined == "" or not consistent(joined, target) then return nil end
+    if #joined >= #target then
+      if text:find(LINK, 1, true) then return number end
+      if startsWith(trim(lineAt(number + 1) or ""), LINK) then return number + 1 end
+      return number
     end
   end
   return nil
 end
 
--- Inserts the translation as a new line right below the original. Returns false when that is not
--- possible (original no longer found, or it is still the last line), so the caller can append instead.
-local function insertBelow(source, translation)
-  local number = findLine(source.line, source.hint)
-  if not number then return false end
-  local below = lineAt(number + 1)
-  if below == nil then return false end
-  if startsWith(below, PREFIX) then return true end -- already translated (e.g. clicked twice)
-  moveCursor("main", 0, number + 1)
-  insertText("main", PREFIX .. translation .. "\n")
-  moveCursor("main", 0, number + 1)
+-- The current last line of the message received as `source`, nearest to where it was.
+local function findMessage(source)
+  local target = squash(source.line)
+  local count = getLineCount("main")
+  for offset = 0, SEARCH_RADIUS do
+    for _, first in ipairs({ source.hint + offset, source.hint - offset }) do
+      if first >= 0 and first <= count then
+        local last = messageEnd(first, target)
+        if last then return last end
+      end
+    end
+  end
+  return nil
+end
+
+local function insertLine(number, text)
+  moveCursor("main", 0, number)
+  insertText("main", text .. "\n")
+  moveCursor("main", 0, number)
   selectSection("main", 0, #PREFIX)
   setFgColor("main", 135, 206, 235) -- sky blue, like the appended form
   deselect("main")
   resetFormat("main")
+end
+
+-- Removes the [translate] link from line `number`. When the link had been wrapped onto a line of
+-- its own, that line is now empty and is deleted.
+local function removeLink(number)
+  moveCursor("main", 0, number)
+  if selectString("main", " " .. LINK, 1) == -1 and selectString("main", LINK, 1) == -1 then return end
+  replace("main", "")
+  deselect("main")
+  if trim(lineAt(number) or "") == "" and lineAt(number + 1) ~= nil then
+    moveCursor("main", 0, number)
+    deleteLine("main")
+  end
+end
+
+-- Puts the translation on the line below the message and removes the message's link. Appends the
+-- translation at the end instead when the message can't be found or nothing follows it yet.
+local function show(source, translation)
+  local last = source and findMessage(source)
+  if last and lineAt(last + 1) ~= nil then
+    if not startsWith(lineAt(last + 1), PREFIX) then insertLine(last + 1, PREFIX .. translation) end
+  else
+    cecho("\n<sky_blue>" .. PREFIX)
+    echo(translation .. "\n")
+  end
+  if last then removeLink(last) end
   moveCursorEnd("main")
-  return true
 end
 
 -- True when the line below the original message already holds its translation.
 local function alreadyTranslated(source)
-  local number = findLine(source.line, source.hint)
-  return number ~= nil and startsWith(lineAt(number + 1), PREFIX)
+  local last = findMessage(source)
+  return last ~= nil and startsWith(lineAt(last + 1), PREFIX)
 end
 
 function MumeTranslator.translate(text, source)
@@ -143,10 +197,7 @@ function MumeTranslator.onSuccess(_, url, body)
     return true
   end
   local translation = data.translations[1].text:gsub("[\r\n]+", " ")
-  if not (pending.source and insertBelow(pending.source, translation)) then
-    cecho("\n<sky_blue>" .. PREFIX)
-    echo(translation .. "\n")
-  end
+  show(pending.source, translation)
   return true
 end
 
@@ -184,7 +235,7 @@ function MumeTranslator.capture(text)
   -- Remember the line as received (before the link is added) and where it is, to put the
   -- translation right below it later.
   local source = { line = line, hint = getLineNumber("main") }
-  echoLink(" [translate]", function() MumeTranslator.translate(text, source) end,
+  echoLink(" " .. LINK, function() MumeTranslator.translate(text, source) end,
     "Translate this message to English", false)
 end
 
