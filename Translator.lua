@@ -1,14 +1,17 @@
 -- MUME Translator for Mudlet
 -- Click [translate] after a received say/tell/narrate line to translate it to English.
 -- The translation is inserted on the line below the original message.
--- Requires Mudlet 5.1+ and a DeepL API Free key.
+-- Requires Mudlet 5.1+ and a DeepL API Free key, set with: translator key <your key>
 
 MumeTranslator = MumeTranslator or {}
-MumeTranslator.config = MumeTranslator.config or {
-  apiKey = "", -- Paste your DeepL API Free key between the quotes.
+MumeTranslator.config = {
   targetLanguage = "EN",
   apiUrl = "https://api-free.deepl.com/v2/translate",
 }
+
+-- The DeepL key is not part of this script: `translator key <key>` saves it in a file in the
+-- Mudlet profile, so updating, removing or sharing the package never touches it.
+local KEY_FILE = getMudletHomeDir() .. "/mume-translator.lua"
 
 local PREFIX = "[Translation] "
 -- How far (in lines) to look for the original message when it has moved: lines shift when
@@ -17,6 +20,41 @@ local SEARCH_RADIUS = 500
 
 local function trim(value)
   return (value:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function loadKey()
+  if not io.exists(KEY_FILE) then return nil end
+  local saved = {}
+  local ok = pcall(table.load, KEY_FILE, saved)
+  return ok and saved.apiKey or nil
+end
+
+-- Last characters of the key, enough to recognise it without showing it.
+local function keyHint(key)
+  return "…" .. key:sub(-6)
+end
+
+MumeTranslator.apiKey = loadKey()
+
+-- `translator key` shows whether a key is set, `translator key <key>` saves one,
+-- `translator key clear` removes it.
+function MumeTranslator.keyCommand(argument)
+  argument = trim(argument or "")
+  if argument == "" then
+    if MumeTranslator.apiKey then
+      cecho("\n<green>[Translator] DeepL key is set (" .. keyHint(MumeTranslator.apiKey) .. ").\n")
+    else
+      cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
+    end
+  elseif argument == "clear" then
+    MumeTranslator.apiKey = nil
+    os.remove(KEY_FILE)
+    cecho("\n<green>[Translator] DeepL key removed.\n")
+  else
+    MumeTranslator.apiKey = argument
+    table.save(KEY_FILE, { apiKey = argument })
+    cecho("\n<green>[Translator] DeepL key saved (" .. keyHint(argument) .. ").\n")
+  end
 end
 
 local function lineAt(number)
@@ -65,8 +103,8 @@ end
 
 function MumeTranslator.translate(text, source)
   local config = MumeTranslator.config
-  if not config.apiKey or config.apiKey == "" then
-    cecho("\n<tomato>[Translator] Set MumeTranslator.config.apiKey in the Translator script first.\n")
+  if not MumeTranslator.apiKey then
+    cecho("\n<tomato>[Translator] No DeepL key set. Type: translator key <your key>\n")
     return
   end
   if source and alreadyTranslated(source) then
@@ -85,7 +123,7 @@ function MumeTranslator.translate(text, source)
   -- DeepL's v2 endpoint requires `text` to be an array, even for one string.
   local payload = yajl.to_string({ text = { text }, target_lang = config.targetLanguage })
   local headers = {
-    ["Authorization"] = "DeepL-Auth-Key " .. config.apiKey,
+    ["Authorization"] = "DeepL-Auth-Key " .. MumeTranslator.apiKey,
     ["Content-Type"] = "application/json",
   }
   local ok, err = pcall(postHTTP, payload, config.apiUrl, headers)
@@ -150,13 +188,16 @@ function MumeTranslator.capture(text)
     "Translate this message to English", false)
 end
 
+if MumeTranslator.keyAlias then killAlias(MumeTranslator.keyAlias) end
+MumeTranslator.keyAlias = tempAlias([[^translator key(?:\s+(.*))?$]], [[MumeTranslator.keyCommand(matches[2])]])
+
 if MumeTranslator.successHandler then killAnonymousEventHandler(MumeTranslator.successHandler) end
 if MumeTranslator.errorHandler then killAnonymousEventHandler(MumeTranslator.errorHandler) end
 MumeTranslator.successHandler = registerAnonymousEventHandler("sysPostHttpDone", MumeTranslator.onSuccess)
 MumeTranslator.errorHandler = registerAnonymousEventHandler("sysPostHttpError", MumeTranslator.onError)
 
-if not MumeTranslator.config.apiKey or MumeTranslator.config.apiKey == "" then
-  cecho("<green>[Translator] Loaded. Configure your DeepL API key in this script.\n")
+if not MumeTranslator.apiKey then
+  cecho("<green>[Translator] Loaded. <tomato>No DeepL key set yet. Type: translator key <your key>\n")
 else
   cecho("<green>[Translator] Loaded.\n")
 end

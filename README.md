@@ -45,7 +45,7 @@ The package watches incoming lines of these three forms. The message must start 
    - A **free** key ends in `:fx`, for example `1a2b3c4d-....-....:fx`.
 4. The free plan allows 500,000 characters per month. That's far more than chat needs. Your usage is shown on the same account page.
 
-**Keep the key private.** Anyone with it can use your quota. Don't post it, and don't share a Mudlet profile or package export after you've pasted the key in.
+**Keep the key private.** Anyone with it can use your quota. Don't post it. The key is never part of the package; it's saved in your Mudlet profile folder (see [Setting your key](#setting-your-key)), so don't share a full profile backup.
 
 **Pro key instead of a free key:** a Pro key doesn't end in `:fx`, and it needs the Pro endpoint. Change `apiUrl` to `https://api.deepl.com/v2/translate` (see [Configuration](#configuration)).
 
@@ -58,26 +58,34 @@ The package watches incoming lines of these three forms. The message must start 
      ```
      The link always points at the newest release.
    - **From a file:** download `Translator.mpackage` from the [latest release](https://github.com/EmreImp/mume-translator/releases/latest). In Mudlet, open **Package Manager**, choose **Install new package**, and select the file.
-2. Check the Package Manager: **MUME Translator** should be listed with its version.
-3. Open the **Script Editor** (**Scripts** button) and select the script **MUME Translator**.
-4. Near the top, paste your key between the quotes:
-   ```lua
-   apiKey = "your-key-here:fx",
-   ```
-5. Click **Save Item**. The main window should show `[Translator] Loaded.`
-6. If no links appear on the next tell, reconnect or reload the profile.
-
-**Updating:** remove the old package in the Package Manager, then install again from the link. Your key is part of the script, so paste it in again afterwards.
+2. Check the Package Manager: **MUME Translator** should be listed with its version. The main window shows `[Translator] Loaded.`
+3. Set your DeepL key once, as below.
+4. If no links appear on the next tell, reconnect or reload the profile.
 
 To check that it works, ask someone to `tell` you something, or say something in another language. A `[translate]` link should appear at the end of the line.
 
+**Updating:** remove the old package in the Package Manager, then install again from the link. Your key stays set.
+
+## Setting your key
+
+Type these in Mudlet's command line. They're handled by the package and never sent to MUME.
+
+| Command | What it does |
+|---|---|
+| `translator key <your key>` | Saves the key, for example `translator key 1a2b3c4d-....:fx`. |
+| `translator key` | Shows whether a key is set, with only its last characters. |
+| `translator key clear` | Removes the saved key. |
+
+The key is saved in plain text in the file `mume-translator.lua` in your Mudlet profile folder. It survives updates and reinstalls of the package. Mudlet shows the command you typed in the main window, so the key is visible there once.
+
+**Upgrading from 1.1.0:** the key you pasted into the script is not carried over. Set it once with `translator key <your key>`.
+
 ## Configuration
 
-Settings are at the top of the **MUME Translator** script (`Translator.lua` in this folder):
+Settings are at the top of the **MUME Translator** script (`Translator.lua` in this folder). Edit them in the Script Editor and click **Save Item**; they apply right away. An update of the package resets them to the defaults.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `apiKey` | `""` | Your DeepL key. |
 | `targetLanguage` | `"EN"` | Language to translate into, as a DeepL code: `EN`, `DE`, `FR`, `ES` and so on. See DeepL's [list of languages](https://developers.deepl.com/docs/resources/supported-languages). |
 | `apiUrl` | `https://api-free.deepl.com/v2/translate` | DeepL endpoint. Use `https://api.deepl.com/v2/translate` for a Pro key. |
 
@@ -96,7 +104,7 @@ Settings are at the top of the **MUME Translator** script (`Translator.lua` in t
 
 | Message | Cause |
 |---|---|
-| `Set MumeTranslator.config.apiKey ...` | No key pasted, or the script wasn't saved after pasting. |
+| `No DeepL key set. Type: translator key <your key>` | No key saved yet, or it was removed with `translator key clear`. |
 | `Request failed: ... 403` | The key is wrong, or a free key is used with the Pro URL (or the other way round). |
 | `Request failed: ... 456` | The monthly character quota is used up. |
 | `Could not read the API response` | DeepL answered with something unexpected. Check the key and the account page. |
@@ -135,3 +143,7 @@ Releases are built by GitHub ([.github/workflows/release.yml](.github/workflows/
 3. Watch the **Actions** tab. The release appears under **Releases** when it's done.
 
 The workflow stops if the tag and `VERSION` differ, so the version Mudlet shows always matches the release.
+
+## Thanks
+
+To all my friends who helped me test this. And no I am not affiliated with DeepL. This is only a hobby side-project for me thus use it at your own risk and think once more: there is nothing like a free-plan. Your data may be used to train/crunch or whatsoever so be carefull on what you are translating.
