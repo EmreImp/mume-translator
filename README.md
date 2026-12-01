@@ -51,8 +51,14 @@ The package watches incoming lines of these three forms. The message must start 
 
 ## Installing
 
-1. In Mudlet, open **Package Manager** and choose **Install new package**.
-2. Select `Translator.mpackage` from this folder.
+1. Install the package, either way:
+   - **From the link:** type this in Mudlet's command line and press Enter:
+     ```
+     lua installPackage("https://github.com/EmreImp/mume-translator/releases/latest/download/Translator.mpackage")
+     ```
+     The link always points at the newest release.
+   - **From a file:** download `Translator.mpackage` from the [latest release](https://github.com/EmreImp/mume-translator/releases/latest). In Mudlet, open **Package Manager**, choose **Install new package**, and select the file.
+2. Check the Package Manager: **MUME Translator** should be listed with its version.
 3. Open the **Script Editor** (**Scripts** button) and select the script **MUME Translator**.
 4. Near the top, paste your key between the quotes:
    ```lua
@@ -60,6 +66,8 @@ The package watches incoming lines of these three forms. The message must start 
    ```
 5. Click **Save Item**. The main window should show `[Translator] Loaded.`
 6. If no links appear on the next tell, reconnect or reload the profile.
+
+**Updating:** remove the old package in the Package Manager, then install again from the link. Your key is part of the script, so paste it in again afterwards.
 
 To check that it works, ask someone to `tell` you something, or say something in another language. A `[translate]` link should appear at the end of the line.
 
@@ -105,12 +113,25 @@ Clicking `[translate]` sends that message, which was written by another player, 
 |---|---|
 | `Translator.lua` | The script. Edit this one. |
 | `build_package.py` | Builds `Translator.mpackage` from `Translator.lua`. Also holds the package details Mudlet's Package Manager shows (title, author, version, description). |
-| `Translator.mpackage` | The package to install in Mudlet. |
+| `Translator.mpackage` | A local build of the package. Players should use the one from the latest release. |
+| `.github/workflows/release.yml` | Builds and publishes a release when a version tag is pushed. |
 
-**After editing `Translator.lua`, raise `VERSION` at the top of `build_package.py` and rebuild the package** from this folder:
+**To try a change locally,** rebuild the package from this folder and install the new `Translator.mpackage` in Mudlet (remove the old one first):
 
 ```
 python build_package.py
 ```
 
-Then remove the old package in Mudlet's Package Manager and install the new one. Your API key lives in your Mudlet profile, so after reinstalling you need to paste it again.
+## Releasing
+
+Releases are built by GitHub ([.github/workflows/release.yml](.github/workflows/release.yml)). Pushing a version tag builds `Translator.mpackage` from `Translator.lua` and publishes it as a release, which is what the install link downloads.
+
+1. Raise `VERSION` at the top of `build_package.py`, for example to `1.2.0`, and commit.
+2. Tag that commit with the same version and push the tag:
+   ```
+   git tag v1.2.0
+   git push origin main v1.2.0
+   ```
+3. Watch the **Actions** tab. The release appears under **Releases** when it's done.
+
+The workflow stops if the tag and `VERSION` differ, so the version Mudlet shows always matches the release.
